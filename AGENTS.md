@@ -55,7 +55,7 @@ uvx --python 3.14 pip-audit -r constraints-ecosystem.txt --no-deps --disable-pip
 uvx --python 3.14 pip-audit -r requirements.txt --no-deps --disable-pip
 
 # 2. The Zope constraints (URL is on the first line of constraints.txt):
-curl -s https://zopefoundation.github.io/Zope/releases/6.3/constraints.txt > $TMP/zope.txt
+curl -s https://zopefoundation.github.io/Zope/releases/6.4/constraints.txt > $TMP/zope.txt
 uvx --python 3.14 pip-audit -r $TMP/zope.txt --no-deps --disable-pip
 
 # 3. Installed packages (skip the source checkouts in src/):
