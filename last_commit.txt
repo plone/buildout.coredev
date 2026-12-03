@@ -1,34 +1,46 @@
-Repository: plone.volto
+Repository: plone.testing
 
 
-Branch: refs/heads/main
-Date: 2026-12-02T12:23:49+01:00
+Branch: refs/heads/master
+Date: 2026-12-03T07:53:00+01:00
 Author: ale-rt (ale-rt) <alessandro.pisa@gmail.com>
-Commit: https://github.com/plone/plone.volto/commit/23f80c3f41a605c33408ef959ff34b25134c9d4b
+Commit: https://github.com/plone/plone.testing/commit/a40e66c48558e2c53c34261081cde470e28b0512
 
-Remove some deprecation warnings
+Restore the security freeze state after WSGI server teardown
+
+Zope 6.4 freezes AccessControl declarations when the WSGI server starts. Stopping the test server leaves the process frozen, so the next layer that initializes a Plone product can fail with `Forbidden: Security declarations are frozen.` This surfaced in the Mock MailHost doctest in [plone/buildout.coredev#1159](https://github.com/plone/buildout.coredev/pull/1159).
+
+Save the incoming freeze state and restore it after the server stops or startup raises. The freeze remains active while the server runs. Older AccessControl versions continue to use their existing fixture behavior.
+
+The WSGI doctest now declares a class after teardown. On Python 3.11 it reproduces the failure with the original fixture on Zope 6.4. All seven package tests pass with the change on both Zope 6.3 (AccessControl 7.5) and Zope 6.4 (AccessControl 7.8).
+
+Assisted by Codex
+
+Fixes #151
 
 Files changed:
-A news/+ca5604a0.internal.md
-M src/plone/volto/controlpanel.py
+A news/150.bugfix
+M src/plone/testing/zope.py
+M src/plone/testing/zope.rst
 
-b'diff --git a/news/+ca5604a0.internal.md b/news/+ca5604a0.internal.md\nnew file mode 100644\nindex 0000000..e5f0c3c\n--- /dev/null\n+++ b/news/+ca5604a0.internal.md\n@@ -0,0 +1,2 @@\n+Remove some deprecation warnings.\n+@ale-rt\ndiff --git a/src/plone/volto/controlpanel.py b/src/plone/volto/controlpanel.py\nindex 93f748a..4fca068 100644\n--- a/src/plone/volto/controlpanel.py\n+++ b/src/plone/volto/controlpanel.py\n@@ -1,11 +1,17 @@\n-from plone.app.registry.browser.controlpanel import ControlPanelFormWrapper\n-from plone.app.registry.browser.controlpanel import RegistryEditForm\n from plone.restapi.controlpanels import RegistryConfigletPanel\n from plone.volto import _\n from plone.volto.interfaces import IVoltoSettings\n from zope.component import adapter\n from zope.interface import Interface\n \n+try:\n+    from plone.app.layout.controlpanels.registry import ControlPanelFormWrapper\n+    from plone.app.layout.controlpanels.registry import RegistryEditForm\n+except ModuleNotFoundError:\n+    # Plone 6.2\n+    from plone.app.registry.browser.controlpanel import ControlPanelFormWrapper\n+    from plone.app.registry.browser.controlpanel import RegistryEditForm\n+\n \n class VoltoSettingsEditForm(RegistryEditForm):\n     schema = IVoltoSettings\n'
+b'diff --git a/news/150.bugfix b/news/150.bugfix\nnew file mode 100644\nindex 0000000..6202a33\n--- /dev/null\n+++ b/news/150.bugfix\n@@ -0,0 +1 @@\n+Restore the security declaration freeze state after a WSGI test server stops so subsequent layers can initialize products on Zope 6.4.\ndiff --git a/src/plone/testing/zope.py b/src/plone/testing/zope.py\nindex cff3a5f..c7827bf 100644\n--- a/src/plone/testing/zope.py\n+++ b/src/plone/testing/zope.py\n@@ -19,6 +19,12 @@\n import Zope2.Startup.run\n import ZPublisher.WSGIPublisher\n \n+try:\n+    from AccessControl import frozen\n+except ImportError:  # AccessControl before 7.8\n+    frozen = None\n+\n+\n _INSTALLED_PRODUCTS = {}\n \n PY3_10 = sys.version_info[0:2] >= (3, 10)\n@@ -905,14 +911,29 @@ class WSGIServer(Layer):\n \n     def setUp(self):\n         self["host"] = self.host\n-        self.setUpServer()\n+        if frozen is not None:\n+            self._security_was_frozen = frozen.is_frozen()\n+        try:\n+            self.setUpServer()\n+        except BaseException:\n+            self._restoreSecurityFreeze()\n+            raise\n         self["port"] = self.port\n \n     def tearDown(self):\n-        self.tearDownServer()\n+        try:\n+            self.tearDownServer()\n+        finally:\n+            self._restoreSecurityFreeze()\n         del self["host"]\n         del self["port"]\n \n+    def _restoreSecurityFreeze(self):\n+        # Zope freezes declarations at WSGI startup. Subsequent layers may\n+        # initialize products again in this same interpreter.\n+        if frozen is not None:\n+            frozen._frozen = self._security_was_frozen\n+\n     def setUpServer(self):\n         """Create a WSGI server instance and save it in self.server."""\n         app = self.make_wsgi_app()\ndiff --git a/src/plone/testing/zope.rst b/src/plone/testing/zope.rst\nindex 597407a..ccb9932 100644\n--- a/src/plone/testing/zope.rst\n+++ b/src/plone/testing/zope.rst\n@@ -534,3 +534,10 @@ We can expect one of these exceptions:\n     ...         raise exc\n     ... else:\n     ...     print(\'urlopen should have raised exception\')\n+\n+A subsequent layer can declare security for its own product during setup::\n+\n+    >>> from AccessControl import allow_class\n+    >>> class LaterProduct:\n+    ...     pass\n+    >>> allow_class(LaterProduct)\n'
 
-Repository: plone.volto
+Repository: plone.testing
 
 
-Branch: refs/heads/main
-Date: 2026-12-03T14:35:48+01:00
+Branch: refs/heads/master
+Date: 2026-12-03T14:55:59+01:00
 Author: Alessandro Pisa (ale-rt) <alessandro.pisa@gmail.com>
-Commit: https://github.com/plone/plone.volto/commit/f95b71ce2ee8a9f290c768df05bf82e96151cbd1
+Commit: https://github.com/plone/plone.testing/commit/77e6948b2c4079a484e35e98db006a5ff75c41ad
 
-Merge pull request #225 from plone/ale/deprecation-warnings
+Merge pull request #150 from plone/fix/wsgi-security-freeze
 
-Remove some deprecation warnings
+Restore the security freeze state after WSGI server teardown
 
 Files changed:
-A news/+ca5604a0.internal.md
-M src/plone/volto/controlpanel.py
+A news/150.bugfix
+M src/plone/testing/zope.py
+M src/plone/testing/zope.rst
 
-b'diff --git a/news/+ca5604a0.internal.md b/news/+ca5604a0.internal.md\nnew file mode 100644\nindex 0000000..e5f0c3c\n--- /dev/null\n+++ b/news/+ca5604a0.internal.md\n@@ -0,0 +1,2 @@\n+Remove some deprecation warnings.\n+@ale-rt\ndiff --git a/src/plone/volto/controlpanel.py b/src/plone/volto/controlpanel.py\nindex 93f748a..4fca068 100644\n--- a/src/plone/volto/controlpanel.py\n+++ b/src/plone/volto/controlpanel.py\n@@ -1,11 +1,17 @@\n-from plone.app.registry.browser.controlpanel import ControlPanelFormWrapper\n-from plone.app.registry.browser.controlpanel import RegistryEditForm\n from plone.restapi.controlpanels import RegistryConfigletPanel\n from plone.volto import _\n from plone.volto.interfaces import IVoltoSettings\n from zope.component import adapter\n from zope.interface import Interface\n \n+try:\n+    from plone.app.layout.controlpanels.registry import ControlPanelFormWrapper\n+    from plone.app.layout.controlpanels.registry import RegistryEditForm\n+except ModuleNotFoundError:\n+    # Plone 6.2\n+    from plone.app.registry.browser.controlpanel import ControlPanelFormWrapper\n+    from plone.app.registry.browser.controlpanel import RegistryEditForm\n+\n \n class VoltoSettingsEditForm(RegistryEditForm):\n     schema = IVoltoSettings\n'
+b'diff --git a/news/150.bugfix b/news/150.bugfix\nnew file mode 100644\nindex 0000000..6202a33\n--- /dev/null\n+++ b/news/150.bugfix\n@@ -0,0 +1 @@\n+Restore the security declaration freeze state after a WSGI test server stops so subsequent layers can initialize products on Zope 6.4.\ndiff --git a/src/plone/testing/zope.py b/src/plone/testing/zope.py\nindex cff3a5f..c7827bf 100644\n--- a/src/plone/testing/zope.py\n+++ b/src/plone/testing/zope.py\n@@ -19,6 +19,12 @@\n import Zope2.Startup.run\n import ZPublisher.WSGIPublisher\n \n+try:\n+    from AccessControl import frozen\n+except ImportError:  # AccessControl before 7.8\n+    frozen = None\n+\n+\n _INSTALLED_PRODUCTS = {}\n \n PY3_10 = sys.version_info[0:2] >= (3, 10)\n@@ -905,14 +911,29 @@ class WSGIServer(Layer):\n \n     def setUp(self):\n         self["host"] = self.host\n-        self.setUpServer()\n+        if frozen is not None:\n+            self._security_was_frozen = frozen.is_frozen()\n+        try:\n+            self.setUpServer()\n+        except BaseException:\n+            self._restoreSecurityFreeze()\n+            raise\n         self["port"] = self.port\n \n     def tearDown(self):\n-        self.tearDownServer()\n+        try:\n+            self.tearDownServer()\n+        finally:\n+            self._restoreSecurityFreeze()\n         del self["host"]\n         del self["port"]\n \n+    def _restoreSecurityFreeze(self):\n+        # Zope freezes declarations at WSGI startup. Subsequent layers may\n+        # initialize products again in this same interpreter.\n+        if frozen is not None:\n+            frozen._frozen = self._security_was_frozen\n+\n     def setUpServer(self):\n         """Create a WSGI server instance and save it in self.server."""\n         app = self.make_wsgi_app()\ndiff --git a/src/plone/testing/zope.rst b/src/plone/testing/zope.rst\nindex 597407a..ccb9932 100644\n--- a/src/plone/testing/zope.rst\n+++ b/src/plone/testing/zope.rst\n@@ -534,3 +534,10 @@ We can expect one of these exceptions:\n     ...         raise exc\n     ... else:\n     ...     print(\'urlopen should have raised exception\')\n+\n+A subsequent layer can declare security for its own product during setup::\n+\n+    >>> from AccessControl import allow_class\n+    >>> class LaterProduct:\n+    ...     pass\n+    >>> allow_class(LaterProduct)\n'
 
