@@ -1,6 +1,6 @@
 # Release notes for Plone 6.2.4 (unreleased)
 
-* Last updated: November 27th, 2026
+* Last updated: December 4th, 2026
 * Check the [release schedule](https://plone.org/download/release-schedule).
 * Read the [upgrade guide](https://6.docs.plone.org/backend/upgrading/version-specific-migration/upgrade-to-62.html), explaining the biggest changes compared to 6.1.
 * Canonical place for these [release notes](https://dist.plone.org/release/6.2-dev/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.2-dev/changelog.txt).
@@ -18,7 +18,8 @@ These are the main changes compared to 6.2.3:
 
 * Add support for Python 3.15.
 * Drop support for Python 3.10.
-* `Zope`: update to 6.3, see https://zope.readthedocs.io/en/latest/changes.html
+* `Zope`: update from 6.2 to 6.4, see https://zope.readthedocs.io/en/latest/changes.html
+  Freeze security declarations when Zope has started. After this, no code can make more modules, classes or types accessible from restricted code, for example with allow_module or allow_class. Dangerous modules like os and subprocess that are fully accessible from restricted code are logged as a warning.
 * `plone.restapi`: Updated support for blocks-based content to be compatible with the evolving support for the Plate editor in Aurora and volto-plate. Plate regions (stored with the `plate` block type and keyed by region name) are handled in the block visitor, the `SearchableText` indexer, and link integrity checks. The legacy `__somersault__` block type is deprecated. Add-ons can check for the new `plonerestapi-plate-regions` ZCML feature.
 
 
@@ -28,7 +29,7 @@ The default frontend for new Plone 6 sites is Volto.
 Note that this is a JavaScript frontend that you need to run in a separate process with NodeJS.
 
 Plone 6.2 is meant to be used with Volto 19.
-Latest release is [19.7.0](https://www.npmjs.com/package/@plone/volto/v/19.7.0).  See the [changelog](https://github.com/plone/volto/blob/19.7.0/packages/volto/CHANGELOG.md).
+Latest release is [19.8.2](https://www.npmjs.com/package/@plone/volto/v/19.8.2).  See the [changelog](https://github.com/plone/volto/blob/19.8.2/packages/volto/CHANGELOG.md).
 
 Please have a look at the [upgrade guide](https://6.docs.plone.org/volto/upgrade-guide/index.html#upgrading-to-volto-19-x-x) for migration from Volto 18 to 19.
 
