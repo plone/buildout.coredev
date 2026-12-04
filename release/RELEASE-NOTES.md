@@ -1,6 +1,6 @@
 # Release notes for Plone 6.3.0a1 (unreleased)
 
-* Last updated: November 13th, 2026
+* Released: December 4th, 2026
 * Check the [release schedule](https://plone.org/download/release-schedule).
 * Read the [upgrade guide](https://6.docs.plone.org/backend/upgrading/version-specific-migration/upgrade-to-63.html), explaining the biggest changes compared to 6.2.
 * Canonical place for these [release notes](https://dist.plone.org/release/6.3-dev/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.3-dev/changelog.txt).
@@ -40,7 +40,7 @@ The default frontend for new Plone 6 sites is Volto.
 Note that this is a JavaScript frontend that you need to run in a separate process with NodeJS.
 
 Plone 6.3 is meant to be used with Volto 19.
-Latest release is [19.5.0](https://www.npmjs.com/package/@plone/volto/v/19.5.0).  See the [changelog](https://github.com/plone/volto/blob/19.5.0/packages/volto/CHANGELOG.md).
+Latest release is [19.8.2](https://www.npmjs.com/package/@plone/volto/v/19.8.2).  See the [changelog](https://github.com/plone/volto/blob/19.8.2/packages/volto/CHANGELOG.md).
 
 
 ### Volto related changes in the Python backend since 6.2:
@@ -69,9 +69,7 @@ In Plone 7 we will make a clearer split for ease of maintenance and further deve
 
 ## Python compatibility
 
-This release supports Python 3.10, 3.11, 3.12, 3.13, and 3.14.
-
-TODO We probably want to drop 3.10, as it will be out of security support in October 2026.
+This release supports Python 3.11, 3.12, 3.13, 3.14, and 3.15.
 
 
 ## pip, buildout, setuptools
@@ -79,10 +77,10 @@ TODO We probably want to drop 3.10, as it will be out of security support in Oct
 In Plone core we use these versions to install Plone:
 
 ```
-pip==26.2.2
-setuptools==84.0.0
+pip==26.3
+setuptools==84.2.1
 wheel==0.48.0
-zc.buildout==6.0.0
+zc.buildout==6.1.0
 ```
 
 In general you are free to use whatever versions work for you, but these worked for us.
