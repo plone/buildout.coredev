@@ -1,46 +1,87 @@
-Repository: plone.testing
+Repository: Products.CMFPlone
 
 
-Branch: refs/heads/master
-Date: 2026-12-03T07:53:00+01:00
-Author: ale-rt (ale-rt) <alessandro.pisa@gmail.com>
-Commit: https://github.com/plone/plone.testing/commit/a40e66c48558e2c53c34261081cde470e28b0512
+Branch: refs/heads/6.2.x
+Date: 2026-12-03T14:58:26+01:00
+Author: Maurits van Rees (mauritsvanrees) <maurits@vanrees.org>
+Commit: https://github.com/plone/Products.CMFPlone/commit/97c4db61f1bbc6f7b374f1d024db9a329f2440a3
 
-Restore the security freeze state after WSGI server teardown
+Freeze security declarations when Zope has started.
 
-Zope 6.4 freezes AccessControl declarations when the WSGI server starts. Stopping the test server leaves the process frozen, so the next layer that initializes a Plone product can fail with `Forbidden: Security declarations are frozen.` This surfaced in the Mock MailHost doctest in [plone/buildout.coredev#1159](https://github.com/plone/buildout.coredev/pull/1159).
+Use freeze_security_declarations from AccessControl, when available.
+After this, no code can make more modules, classes or types accessible
+from restricted code, for example with allow_module or allow_class.
+Zope may already have done this, in which case the freeze does nothing.
 
-Save the incoming freeze state and restore it after the server stops or startup raises. The freeze remains active while the server runs. Older AccessControl versions continue to use their existing fixture behavior.
+Dangerous modules that are fully accessible from restricted code are
+logged as a warning.  Besides the modules that AccessControl checks,
+Plone also checks plone.api.env and plone.protect.
 
-The WSGI doctest now declares a class after teardown. On Python 3.11 it reproduces the failure with the original fixture on Zope 6.4. All seven package tests pass with the change on both Zope 6.3 (AccessControl 7.5) and Zope 6.4 (AccessControl 7.8).
-
-Assisted by Codex
-
-Fixes #151
-
-Files changed:
-A news/150.bugfix
-M src/plone/testing/zope.py
-M src/plone/testing/zope.rst
-
-b'diff --git a/news/150.bugfix b/news/150.bugfix\nnew file mode 100644\nindex 0000000..6202a33\n--- /dev/null\n+++ b/news/150.bugfix\n@@ -0,0 +1 @@\n+Restore the security declaration freeze state after a WSGI test server stops so subsequent layers can initialize products on Zope 6.4.\ndiff --git a/src/plone/testing/zope.py b/src/plone/testing/zope.py\nindex cff3a5f..c7827bf 100644\n--- a/src/plone/testing/zope.py\n+++ b/src/plone/testing/zope.py\n@@ -19,6 +19,12 @@\n import Zope2.Startup.run\n import ZPublisher.WSGIPublisher\n \n+try:\n+    from AccessControl import frozen\n+except ImportError:  # AccessControl before 7.8\n+    frozen = None\n+\n+\n _INSTALLED_PRODUCTS = {}\n \n PY3_10 = sys.version_info[0:2] >= (3, 10)\n@@ -905,14 +911,29 @@ class WSGIServer(Layer):\n \n     def setUp(self):\n         self["host"] = self.host\n-        self.setUpServer()\n+        if frozen is not None:\n+            self._security_was_frozen = frozen.is_frozen()\n+        try:\n+            self.setUpServer()\n+        except BaseException:\n+            self._restoreSecurityFreeze()\n+            raise\n         self["port"] = self.port\n \n     def tearDown(self):\n-        self.tearDownServer()\n+        try:\n+            self.tearDownServer()\n+        finally:\n+            self._restoreSecurityFreeze()\n         del self["host"]\n         del self["port"]\n \n+    def _restoreSecurityFreeze(self):\n+        # Zope freezes declarations at WSGI startup. Subsequent layers may\n+        # initialize products again in this same interpreter.\n+        if frozen is not None:\n+            frozen._frozen = self._security_was_frozen\n+\n     def setUpServer(self):\n         """Create a WSGI server instance and save it in self.server."""\n         app = self.make_wsgi_app()\ndiff --git a/src/plone/testing/zope.rst b/src/plone/testing/zope.rst\nindex 597407a..ccb9932 100644\n--- a/src/plone/testing/zope.rst\n+++ b/src/plone/testing/zope.rst\n@@ -534,3 +534,10 @@ We can expect one of these exceptions:\n     ...         raise exc\n     ... else:\n     ...     print(\'urlopen should have raised exception\')\n+\n+A subsequent layer can declare security for its own product during setup::\n+\n+    >>> from AccessControl import allow_class\n+    >>> class LaterProduct:\n+    ...     pass\n+    >>> allow_class(LaterProduct)\n'
-
-Repository: plone.testing
-
-
-Branch: refs/heads/master
-Date: 2026-12-03T14:55:59+01:00
-Author: Alessandro Pisa (ale-rt) <alessandro.pisa@gmail.com>
-Commit: https://github.com/plone/plone.testing/commit/77e6948b2c4079a484e35e98db006a5ff75c41ad
-
-Merge pull request #150 from plone/fix/wsgi-security-freeze
-
-Restore the security freeze state after WSGI server teardown
+Also remove the module security declarations for urllib.unquote and
+StringIO.StringIO, which only existed in Python 2.
 
 Files changed:
-A news/150.bugfix
-M src/plone/testing/zope.py
-M src/plone/testing/zope.rst
+A news/+freeze-module-security.feature.md
+A news/+python2-module-security.internal.md
+M src/Products/CMFPlone/__init__.py
+M src/Products/CMFPlone/configure.zcml
+M src/Products/CMFPlone/events.py
 
-b'diff --git a/news/150.bugfix b/news/150.bugfix\nnew file mode 100644\nindex 0000000..6202a33\n--- /dev/null\n+++ b/news/150.bugfix\n@@ -0,0 +1 @@\n+Restore the security declaration freeze state after a WSGI test server stops so subsequent layers can initialize products on Zope 6.4.\ndiff --git a/src/plone/testing/zope.py b/src/plone/testing/zope.py\nindex cff3a5f..c7827bf 100644\n--- a/src/plone/testing/zope.py\n+++ b/src/plone/testing/zope.py\n@@ -19,6 +19,12 @@\n import Zope2.Startup.run\n import ZPublisher.WSGIPublisher\n \n+try:\n+    from AccessControl import frozen\n+except ImportError:  # AccessControl before 7.8\n+    frozen = None\n+\n+\n _INSTALLED_PRODUCTS = {}\n \n PY3_10 = sys.version_info[0:2] >= (3, 10)\n@@ -905,14 +911,29 @@ class WSGIServer(Layer):\n \n     def setUp(self):\n         self["host"] = self.host\n-        self.setUpServer()\n+        if frozen is not None:\n+            self._security_was_frozen = frozen.is_frozen()\n+        try:\n+            self.setUpServer()\n+        except BaseException:\n+            self._restoreSecurityFreeze()\n+            raise\n         self["port"] = self.port\n \n     def tearDown(self):\n-        self.tearDownServer()\n+        try:\n+            self.tearDownServer()\n+        finally:\n+            self._restoreSecurityFreeze()\n         del self["host"]\n         del self["port"]\n \n+    def _restoreSecurityFreeze(self):\n+        # Zope freezes declarations at WSGI startup. Subsequent layers may\n+        # initialize products again in this same interpreter.\n+        if frozen is not None:\n+            frozen._frozen = self._security_was_frozen\n+\n     def setUpServer(self):\n         """Create a WSGI server instance and save it in self.server."""\n         app = self.make_wsgi_app()\ndiff --git a/src/plone/testing/zope.rst b/src/plone/testing/zope.rst\nindex 597407a..ccb9932 100644\n--- a/src/plone/testing/zope.rst\n+++ b/src/plone/testing/zope.rst\n@@ -534,3 +534,10 @@ We can expect one of these exceptions:\n     ...         raise exc\n     ... else:\n     ...     print(\'urlopen should have raised exception\')\n+\n+A subsequent layer can declare security for its own product during setup::\n+\n+    >>> from AccessControl import allow_class\n+    >>> class LaterProduct:\n+    ...     pass\n+    >>> allow_class(LaterProduct)\n'
+b'diff --git a/news/+freeze-module-security.feature.md b/news/+freeze-module-security.feature.md\nnew file mode 100644\nindex 0000000000..8273dd590a\n--- /dev/null\n+++ b/news/+freeze-module-security.feature.md\n@@ -0,0 +1,5 @@\n+Freeze security declarations when Zope has started, when AccessControl supports this.\n+After this, no code can make more modules, classes or types accessible from restricted code, for example with `allow_module` or `allow_class`.\n+Dangerous modules like `os` and `subprocess` that are fully accessible from restricted code are logged as a warning.\n+Besides the dangerous modules that AccessControl checks, Plone also checks `plone.api.env`, which can switch to another user or roles, and `plone.protect`, which can disable CSRF protection.\n+@mauritsvanrees\ndiff --git a/news/+python2-module-security.internal.md b/news/+python2-module-security.internal.md\nnew file mode 100644\nindex 0000000000..8fae24619e\n--- /dev/null\n+++ b/news/+python2-module-security.internal.md\n@@ -0,0 +1,3 @@\n+Remove module security declarations for `urllib.unquote` and `StringIO.StringIO`.\n+These only existed in Python 2.\n+@mauritsvanrees\ndiff --git a/src/Products/CMFPlone/__init__.py b/src/Products/CMFPlone/__init__.py\nindex b24517a95e..b7e7d2ddd0 100644\n--- a/src/Products/CMFPlone/__init__.py\n+++ b/src/Products/CMFPlone/__init__.py\n@@ -65,10 +65,6 @@ def initialize(context):\n \n     allow_class(Logger)\n \n-    # various small utils functions\n-    # added for unescaping view names in urls when finding selected action\n-    ModuleSecurityInfo("urllib").declarePublic("unquote")\n-\n     # Declare the public names of the utils module one by one.\n     # Never open the whole module: it would publish all its imports.\n     utils_security = ModuleSecurityInfo("Products.CMFPlone.utils")\n@@ -130,8 +126,6 @@ def initialize(context):\n     # Make Batch available at module level\n     this_module.Batch = Batch\n \n-    ModuleSecurityInfo("StringIO").declarePublic("StringIO")\n-\n     # Make Unauthorized importable TTW\n     ModuleSecurityInfo("AccessControl").declarePublic("Unauthorized")\n \ndiff --git a/src/Products/CMFPlone/configure.zcml b/src/Products/CMFPlone/configure.zcml\nindex e730a7bc46..0bff619438 100644\n--- a/src/Products/CMFPlone/configure.zcml\n+++ b/src/Products/CMFPlone/configure.zcml\n@@ -160,6 +160,11 @@\n       handler=".events.removeBase"\n       />\n \n+  <subscriber\n+      for="zope.processlifetime.IProcessStarting"\n+      handler=".events._checkSecurityDeclarations"\n+      />\n+\n   <adapter\n       factory=".traversal.get_zope_page_template_engine"\n       for="zope.pagetemplate.engine.ZopeBaseEngine"\ndiff --git a/src/Products/CMFPlone/events.py b/src/Products/CMFPlone/events.py\nindex 77baf900f6..71444cff37 100644\n--- a/src/Products/CMFPlone/events.py\n+++ b/src/Products/CMFPlone/events.py\n@@ -37,3 +37,32 @@ def removeBase(event):\n     https://dev.plone.org/ticket/13705\n     """\n     event.request.response.base = None\n+\n+\n+def _checkSecurityDeclarations(event):\n+    """Refuse changes to security declarations once Zope has started.\n+\n+    After this, no code can make more modules, classes or types accessible\n+    from restricted code, for example with allow_module or allow_class.\n+\n+    This needs AccessControl 7.6+.  Plone 6.2 pins AccessControl 7.7 for\n+    Python 3.11+, but 7.4 for Python 3.10, because 7.6 dropped 3.10.\n+    So we catch an ImportError.\n+    """\n+    try:\n+        from AccessControl.SecurityInfo import check_dangerous_modules\n+        from AccessControl.SecurityInfo import freeze_security_declarations\n+    except ImportError:\n+        # AccessControl is too old.\n+        # TODO Remove try/except once we require AccessControl 7.6+.\n+        return\n+\n+    # The standard dangerous modules are checked by the freeze.\n+    # We check a few extra ones that are not relevant for Zope.\n+    check_dangerous_modules({"plone.api.env", "plone.protect"})\n+\n+    # Zope 6.3 will already call freeze_security_declarations.\n+    # In that case our own call will do nothing, which is fine.\n+    # As long as we still use Zope 6.2, we should keep this line.\n+    # TODO Remove once we use Zope 6.3.\n+    freeze_security_declarations()\n'
+
+Repository: Products.CMFPlone
+
+
+Branch: refs/heads/6.2.x
+Date: 2026-12-03T15:18:28+01:00
+Author: Maurits van Rees (mauritsvanrees) <maurits@vanrees.org>
+Commit: https://github.com/plone/Products.CMFPlone/commit/95959eb8d1d08a65eba719d1c242f8812349ee82
+
+Require AccessControl 7.6+.
+
+Files changed:
+M news/+freeze-module-security.feature.md
+M setup.py
+M src/Products/CMFPlone/events.py
+
+b'diff --git a/news/+freeze-module-security.feature.md b/news/+freeze-module-security.feature.md\nindex 8273dd590a..9a8b593619 100644\n--- a/news/+freeze-module-security.feature.md\n+++ b/news/+freeze-module-security.feature.md\n@@ -1,4 +1,5 @@\n-Freeze security declarations when Zope has started, when AccessControl supports this.\n+Freeze security declarations when Zope has started.\n+Require `AccessControl` 7.6+ for this.\n After this, no code can make more modules, classes or types accessible from restricted code, for example with `allow_module` or `allow_class`.\n Dangerous modules like `os` and `subprocess` that are fully accessible from restricted code are logged as a warning.\n Besides the dangerous modules that AccessControl checks, Plone also checks `plone.api.env`, which can switch to another user or roles, and `plone.protect`, which can disable CSRF protection.\ndiff --git a/setup.py b/setup.py\nindex cb0fcc7559..668dbe0ea8 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -49,6 +49,7 @@\n     include_package_data=True,\n     zip_safe=False,\n     install_requires=[\n+        "AccessControl>=7.6",\n         "borg.localrole",\n         "five.customerize",\n         "five.intid",\ndiff --git a/src/Products/CMFPlone/events.py b/src/Products/CMFPlone/events.py\nindex 71444cff37..cdc94f117d 100644\n--- a/src/Products/CMFPlone/events.py\n+++ b/src/Products/CMFPlone/events.py\n@@ -1,3 +1,5 @@\n+from AccessControl.SecurityInfo import check_dangerous_modules\n+from AccessControl.SecurityInfo import freeze_security_declarations\n from plone.base.interfaces import IReorderedEvent\n from plone.base.interfaces import ISiteManagerCreatedEvent\n from plone.base.utils import get_installer\n@@ -45,24 +47,14 @@ def _checkSecurityDeclarations(event):\n     After this, no code can make more modules, classes or types accessible\n     from restricted code, for example with allow_module or allow_class.\n \n-    This needs AccessControl 7.6+.  Plone 6.2 pins AccessControl 7.7 for\n-    Python 3.11+, but 7.4 for Python 3.10, because 7.6 dropped 3.10.\n-    So we catch an ImportError.\n+    This needs AccessControl 7.6+.\n     """\n-    try:\n-        from AccessControl.SecurityInfo import check_dangerous_modules\n-        from AccessControl.SecurityInfo import freeze_security_declarations\n-    except ImportError:\n-        # AccessControl is too old.\n-        # TODO Remove try/except once we require AccessControl 7.6+.\n-        return\n-\n     # The standard dangerous modules are checked by the freeze.\n     # We check a few extra ones that are not relevant for Zope.\n     check_dangerous_modules({"plone.api.env", "plone.protect"})\n \n-    # Zope 6.3 will already call freeze_security_declarations.\n+    # Zope 6.4 will already call freeze_security_declarations.\n     # In that case our own call will do nothing, which is fine.\n-    # As long as we still use Zope 6.2, we should keep this line.\n-    # TODO Remove once we use Zope 6.3.\n+    # As long as we still use Zope 6.3, we should keep this line.\n+    # TODO Remove once we use Zope 6.4.\n     freeze_security_declarations()\n'
+
+Repository: Products.CMFPlone
+
+
+Branch: refs/heads/6.2.x
+Date: 2026-12-04T14:10:45+01:00
+Author: Maurits van Rees (mauritsvanrees) <maurits@vanrees.org>
+Commit: https://github.com/plone/Products.CMFPlone/commit/444580c9e0b68597c5e8b627e9b2200353843c85
+
+Require Zope 6.4+, which already freezes security declarations.
+
+Files changed:
+M news/+freeze-module-security.feature.md
+M setup.py
+M src/Products/CMFPlone/events.py
+
+b'diff --git a/news/+freeze-module-security.feature.md b/news/+freeze-module-security.feature.md\nindex 9a8b593619..b363e28527 100644\n--- a/news/+freeze-module-security.feature.md\n+++ b/news/+freeze-module-security.feature.md\n@@ -1,6 +1,5 @@\n-Freeze security declarations when Zope has started.\n-Require `AccessControl` 7.6+ for this.\n+Require Zope 6.4+ and AccessControl 7.6+ to freeze security declarations when Zope has started.\n After this, no code can make more modules, classes or types accessible from restricted code, for example with `allow_module` or `allow_class`.\n Dangerous modules like `os` and `subprocess` that are fully accessible from restricted code are logged as a warning.\n-Besides the dangerous modules that AccessControl checks, Plone also checks `plone.api.env`, which can switch to another user or roles, and `plone.protect`, which can disable CSRF protection.\n+Besides the dangerous modules that `AccessControl` checks, Plone also checks `plone.api.env`, which can switch to another user or roles, and `plone.protect`, which can disable CSRF protection.\n @mauritsvanrees\ndiff --git a/setup.py b/setup.py\nindex 668dbe0ea8..ffb23e57d7 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -123,7 +123,7 @@\n         "z3c.form",\n         "z3c.relationfield",\n         "zc.relation",\n-        "Zope[wsgi] >= 5.0",\n+        "Zope[wsgi] >= 6.4",\n         "zope.app.locales >= 3.6.0",\n         "zope.cachedescriptors",\n         "zope.deferredimport",\ndiff --git a/src/Products/CMFPlone/events.py b/src/Products/CMFPlone/events.py\nindex cdc94f117d..a43fde080b 100644\n--- a/src/Products/CMFPlone/events.py\n+++ b/src/Products/CMFPlone/events.py\n@@ -1,5 +1,4 @@\n from AccessControl.SecurityInfo import check_dangerous_modules\n-from AccessControl.SecurityInfo import freeze_security_declarations\n from plone.base.interfaces import IReorderedEvent\n from plone.base.interfaces import ISiteManagerCreatedEvent\n from plone.base.utils import get_installer\n@@ -42,19 +41,14 @@ def removeBase(event):\n \n \n def _checkSecurityDeclarations(event):\n-    """Refuse changes to security declarations once Zope has started.\n+    """Check security declarations.\n \n+    AccessControl 7.6 adds a function to freeze security declarations.\n+    Zope 6.3 calls this once the WSGI server has fully started.\n     After this, no code can make more modules, classes or types accessible\n     from restricted code, for example with allow_module or allow_class.\n \n-    This needs AccessControl 7.6+.\n+    The standard dangerous modules are checked by the freeze.\n+    We check a few extra ones that are not relevant for Zope.\n     """\n-    # The standard dangerous modules are checked by the freeze.\n-    # We check a few extra ones that are not relevant for Zope.\n     check_dangerous_modules({"plone.api.env", "plone.protect"})\n-\n-    # Zope 6.4 will already call freeze_security_declarations.\n-    # In that case our own call will do nothing, which is fine.\n-    # As long as we still use Zope 6.3, we should keep this line.\n-    # TODO Remove once we use Zope 6.4.\n-    freeze_security_declarations()\n'
+
+Repository: Products.CMFPlone
+
+
+Branch: refs/heads/6.2.x
+Date: 2026-12-04T17:39:21+01:00
+Author: Maurits van Rees (mauritsvanrees) <maurits@py76.be>
+Commit: https://github.com/plone/Products.CMFPlone/commit/622b795a3b177e01c6cdd18c74139da49751e2dc
+
+Merge pull request #4389 from plone/maurits-freeze-security-declarations
+
+Freeze security declarations when Zope has started. [6.2]
+
+Files changed:
+A news/+freeze-module-security.feature.md
+A news/+python2-module-security.internal.md
+M setup.py
+M src/Products/CMFPlone/__init__.py
+M src/Products/CMFPlone/configure.zcml
+M src/Products/CMFPlone/events.py
+
+b'diff --git a/news/+freeze-module-security.feature.md b/news/+freeze-module-security.feature.md\nnew file mode 100644\nindex 0000000000..b363e28527\n--- /dev/null\n+++ b/news/+freeze-module-security.feature.md\n@@ -0,0 +1,5 @@\n+Require Zope 6.4+ and AccessControl 7.6+ to freeze security declarations when Zope has started.\n+After this, no code can make more modules, classes or types accessible from restricted code, for example with `allow_module` or `allow_class`.\n+Dangerous modules like `os` and `subprocess` that are fully accessible from restricted code are logged as a warning.\n+Besides the dangerous modules that `AccessControl` checks, Plone also checks `plone.api.env`, which can switch to another user or roles, and `plone.protect`, which can disable CSRF protection.\n+@mauritsvanrees\ndiff --git a/news/+python2-module-security.internal.md b/news/+python2-module-security.internal.md\nnew file mode 100644\nindex 0000000000..8fae24619e\n--- /dev/null\n+++ b/news/+python2-module-security.internal.md\n@@ -0,0 +1,3 @@\n+Remove module security declarations for `urllib.unquote` and `StringIO.StringIO`.\n+These only existed in Python 2.\n+@mauritsvanrees\ndiff --git a/setup.py b/setup.py\nindex cb0fcc7559..ffb23e57d7 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -49,6 +49,7 @@\n     include_package_data=True,\n     zip_safe=False,\n     install_requires=[\n+        "AccessControl>=7.6",\n         "borg.localrole",\n         "five.customerize",\n         "five.intid",\n@@ -122,7 +123,7 @@\n         "z3c.form",\n         "z3c.relationfield",\n         "zc.relation",\n-        "Zope[wsgi] >= 5.0",\n+        "Zope[wsgi] >= 6.4",\n         "zope.app.locales >= 3.6.0",\n         "zope.cachedescriptors",\n         "zope.deferredimport",\ndiff --git a/src/Products/CMFPlone/__init__.py b/src/Products/CMFPlone/__init__.py\nindex b24517a95e..b7e7d2ddd0 100644\n--- a/src/Products/CMFPlone/__init__.py\n+++ b/src/Products/CMFPlone/__init__.py\n@@ -65,10 +65,6 @@ def initialize(context):\n \n     allow_class(Logger)\n \n-    # various small utils functions\n-    # added for unescaping view names in urls when finding selected action\n-    ModuleSecurityInfo("urllib").declarePublic("unquote")\n-\n     # Declare the public names of the utils module one by one.\n     # Never open the whole module: it would publish all its imports.\n     utils_security = ModuleSecurityInfo("Products.CMFPlone.utils")\n@@ -130,8 +126,6 @@ def initialize(context):\n     # Make Batch available at module level\n     this_module.Batch = Batch\n \n-    ModuleSecurityInfo("StringIO").declarePublic("StringIO")\n-\n     # Make Unauthorized importable TTW\n     ModuleSecurityInfo("AccessControl").declarePublic("Unauthorized")\n \ndiff --git a/src/Products/CMFPlone/configure.zcml b/src/Products/CMFPlone/configure.zcml\nindex e730a7bc46..0bff619438 100644\n--- a/src/Products/CMFPlone/configure.zcml\n+++ b/src/Products/CMFPlone/configure.zcml\n@@ -160,6 +160,11 @@\n       handler=".events.removeBase"\n       />\n \n+  <subscriber\n+      for="zope.processlifetime.IProcessStarting"\n+      handler=".events._checkSecurityDeclarations"\n+      />\n+\n   <adapter\n       factory=".traversal.get_zope_page_template_engine"\n       for="zope.pagetemplate.engine.ZopeBaseEngine"\ndiff --git a/src/Products/CMFPlone/events.py b/src/Products/CMFPlone/events.py\nindex 77baf900f6..a43fde080b 100644\n--- a/src/Products/CMFPlone/events.py\n+++ b/src/Products/CMFPlone/events.py\n@@ -1,3 +1,4 @@\n+from AccessControl.SecurityInfo import check_dangerous_modules\n from plone.base.interfaces import IReorderedEvent\n from plone.base.interfaces import ISiteManagerCreatedEvent\n from plone.base.utils import get_installer\n@@ -37,3 +38,17 @@ def removeBase(event):\n     https://dev.plone.org/ticket/13705\n     """\n     event.request.response.base = None\n+\n+\n+def _checkSecurityDeclarations(event):\n+    """Check security declarations.\n+\n+    AccessControl 7.6 adds a function to freeze security declarations.\n+    Zope 6.3 calls this once the WSGI server has fully started.\n+    After this, no code can make more modules, classes or types accessible\n+    from restricted code, for example with allow_module or allow_class.\n+\n+    The standard dangerous modules are checked by the freeze.\n+    We check a few extra ones that are not relevant for Zope.\n+    """\n+    check_dangerous_modules({"plone.api.env", "plone.protect"})\n'
 
