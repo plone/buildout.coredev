@@ -220,6 +220,9 @@ Check these by hand, with a few requests to
   override the Zope pin. Report the newer Zope bugfix releases to the user
   instead; they're for Zope to make. Zope pins for Python versions we don't
   support (e.g. 3.10) don't matter.
+- A Zope pin that we already override for security (see the comments in the
+  `# OVERRIDES` section of `versions.cfg`) may get bugfix bumps like our own
+  pins. Run pip-audit on the candidate first, and bump it in `mx.ini` too.
 - If the pin of a package isn't pinned by Zope and is the same for all
   Python versions after the bump, replace the per-Python pins with a single
   pin in `[versions]`.
