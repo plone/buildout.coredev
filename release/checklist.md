@@ -27,7 +27,7 @@ See the [release schedule](https://plone.org/download/release-schedule).
 
 - [ ] Adjust coredev branch [`release/6.0-dev`](https://github.com/plone/buildout.coredev/tree/release/6.0-dev). Most importantly, the `auto-checkout` list in `checkouts.cfg` should be empty, and the `versions.cfg` and `requirements.txt` should be the same.  One way that works for me: `git checkout release/6.0-dev; git reset --hard 6.0; git reset origin/release/6.0-dev`.  Then check which changes you want to commit.
 - [ ] Update the `6.0-dev` directory on dist.plone.org, and gather files to put there:
-  - [ ] You can use `tox -c release/tox.ini -p auto` to create or copy some files in `release/dist`.  But you need to create some of those files first.
+  - [ ] You can use `uvx --with 'virtualenv<21' tox -q -p auto -c release/tox.ini` to create or copy some files in `release/dist`.  But you need to create some of those files first.
   - [ ] Create a unified changelog based on the previous release: `bin/manage changelog --start=6.0.0a1 > release/changelog.txt`. Remove the uninteresting top lines.  You may want to link to the [Zope changelog](https://github.com/zopefoundation/Zope/blob/master/CHANGES.rst) with a specific tag.
   - [ ] Create a file `release/RELEASE-NOTES.md`. It may be enough to look through the changelog and copy interesting changes.
   - [ ] Get the `versions.cfg` file and any other versions files from coredev.
