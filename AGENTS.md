@@ -52,12 +52,14 @@ to update the pins.
   when preparing a Plone release. Regenerate it with:
 
   ```bash
-  uvx tox -q -p auto -c release/tox.ini \
+  uvx --with 'virtualenv<21' tox -q -p auto -c release/tox.ini \
       -e constraints39,constraints310,constraints311,constraints312,constraints313,constraints
   ```
 
   This needs `python3.9` up to `python3.13` on the `PATH`, and takes a few
-  seconds. It runs buildout's own config parsing for each Python
+  seconds. The `virtualenv<21` is needed because newer virtualenv versions
+  no longer support Python 3.9: without it, `constraints39` fails with
+  "could not find python interpreter matching any of the specs python3.9". It runs buildout's own config parsing for each Python
   (`release/create-constraints.py`) and combines the results
   (`release/combine-constraints.py`). Plain `tox -c release/tox.ini` also
   runs the `gather` env, which copies files to `release/dist/` for the
