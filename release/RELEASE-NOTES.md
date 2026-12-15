@@ -1,6 +1,6 @@
-# Release notes for Plone 6.0.17 (unreleased)
+# Release notes for Plone 6.0.17
 
-* Last updated: December 15th, 2026
+* Released: December 15th, 2026
 * Check the [release schedule](https://plone.org/download/release-schedule).
 * Read the [upgrade guide](https://6.docs.plone.org/upgrade/index.html), explaining the biggest changes compared to 5.2.
 * Canonical place for these [release notes](https://dist.plone.org/release/6.0-dev/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.0-dev/changelog.txt).
