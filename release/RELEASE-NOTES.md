@@ -16,6 +16,7 @@ If you want to jump straight in, here are some important links:
 
 These are the main changes compared to 6.2.3:
 
+* All security fixes from [Plone Security Hotfix 20261215](https://plone.org/security/announcements/plone-security-advisory-20261215).
 * Add support for Python 3.15.
 * Drop support for Python 3.10.
 * `Zope`: update from 6.2 to 6.4, see https://zope.readthedocs.io/en/latest/changes.html
