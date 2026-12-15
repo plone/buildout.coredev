@@ -50,11 +50,9 @@ In Plone 7 we will make a clearer split for ease of maintenance and further deve
 
 ### Blicca related changes since 6.2.3:
 
-* `plone.staticresources`: Update `mockup` from 5.6.10 to 5.6.15 (TinyMCE 8.9.3 security fix, Patternslib 9.11.1, Svelte 5.57.3).
-  See also [`mockup` 5.6.15 changelog](https://github.com/plone/mockup/releases/tag/5.6.15) and earlier.
-* `plonetheme.barceloneta`: `barceloneta-toolbar.css`: Scope CSS declarations.
-  Scope the CSS for the `barceloneta-toolbar.css` file, so that its styles do not pollute the rest of the site.
-  This way you can use `barceloneta-toolbar.css` in a site without Bootstrap or with a Bootstrap version other than 5 without breaking your site's design.
+* `plone.staticresources`: Update `mockup` from 5.6.10 to 5.6.16 (security fixes in jquery-form 4.6.1 and DOMPurify 3.5.1, TinyMCE 8.11.1, Bootstrap 5.3.9, Svelte 5.60.2).
+  See also [`mockup` 5.6.16 changelog](https://github.com/plone/mockup/releases/tag/5.6.16) and earlier.
+* `plonetheme.barceloneta`: (Update Bootstrap to 5.3.9, synchronize tinymce version with Mockup 8.11.1)
 
 
 ## Python compatibility
