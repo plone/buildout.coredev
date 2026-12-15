@@ -1,6 +1,6 @@
 # Release notes for Plone 6.0.17 (unreleased)
 
-* Last updated: December 10th, 2026
+* Last updated: December 15th, 2026
 * Check the [release schedule](https://plone.org/download/release-schedule).
 * Read the [upgrade guide](https://6.docs.plone.org/upgrade/index.html), explaining the biggest changes compared to 5.2.
 * Canonical place for these [release notes](https://dist.plone.org/release/6.0-dev/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.0-dev/changelog.txt).
@@ -27,7 +27,10 @@ If Plone 7 is not out by that time, security support will be extended for 6.2 an
 
 Major changes since 6.0.16:
 
+* All security fixes from [Plone Security Hotfix 20261215](https://plone.org/security/announcements/plone-security-advisory-20261215).
 * Update `filelock` for security fixes.
+* `plone.staticresources`: Upgrade mockup to 5.1.19 (DOMPurify 3.5.1 security fix, Bootstrap 5.3.9, SortableJS 1.15.7). See https://github.com/plone/mockup/releases/tag/5.1.19
+* `plonetheme.barceloneta`: Update dependencies: Bootstrap 5.3.9.
 
 
 ## Volto frontend
