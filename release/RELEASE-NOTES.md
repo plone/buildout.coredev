@@ -23,6 +23,7 @@ If Plone 7 is not out by that time, security support will be extended for 6.2 an
 
 These are the main changes since 6.1.6:
 
+* All security fixes from [Plone Security Hotfix 20261215](https://plone.org/security/announcements/plone-security-advisory-20261215).
 * Update `robotframework` versions for acceptance testing.
 * Update `filelock` for security fixes.
 
