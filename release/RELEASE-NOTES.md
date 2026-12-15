@@ -1,6 +1,6 @@
 # Release notes for Plone 6.2.4 (unreleased)
 
-* Last updated: December 4th, 2026
+* Last updated: December 15th, 2026
 * Check the [release schedule](https://plone.org/download/release-schedule).
 * Read the [upgrade guide](https://6.docs.plone.org/backend/upgrading/version-specific-migration/upgrade-to-62.html), explaining the biggest changes compared to 6.1.
 * Canonical place for these [release notes](https://dist.plone.org/release/6.2-dev/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.2-dev/changelog.txt).
@@ -29,7 +29,7 @@ The default frontend for new Plone 6 sites is Volto.
 Note that this is a JavaScript frontend that you need to run in a separate process with NodeJS.
 
 Plone 6.2 is meant to be used with Volto 19.
-Latest release is [19.8.2](https://www.npmjs.com/package/@plone/volto/v/19.8.2).  See the [changelog](https://github.com/plone/volto/blob/19.8.2/packages/volto/CHANGELOG.md).
+Latest release is [19.8.3](https://www.npmjs.com/package/@plone/volto/v/19.8.3).  See the [changelog](https://github.com/plone/volto/blob/19.8.3/packages/volto/CHANGELOG.md).
 
 Please have a look at the [upgrade guide](https://6.docs.plone.org/volto/upgrade-guide/index.html#upgrading-to-volto-19-x-x) for migration from Volto 18 to 19.
 
