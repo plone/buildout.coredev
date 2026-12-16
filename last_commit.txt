@@ -2,44 +2,34 @@ Repository: plone.app.event
 
 
 Branch: refs/heads/master
-Date: 2026-12-15T23:54:35+01:00
+Date: 2026-12-16T12:42:35+01:00
 Author: Maurits van Rees (mauritsvanrees) <maurits@vanrees.org>
-Commit: https://github.com/plone/plone.app.event/commit/4a30fde8ae8214aa064b972bb120583bdaf17a79
+Commit: https://github.com/plone/plone.app.event/commit/33dd5e77fef4e24c68fe4a39c3b6283b1cb7d489
 
-Add Read the Docs configuration that skips the build.
+Fix test_chunked_too_large on Linux: use a small send buffer.
 
-The docs on Read the Docs are from 1.1.x, and the build failed for every pull request.
-The commands to build the docs again are in the configuration, commented out.
-Also fix the Sphinx configuration: replace pkg_resources, and set the sphinx_rtd_theme explicitly.
-See https://github.com/plone/plone.app.event/issues/434
+Linux can buffer all test data in the socket buffers, so the server
+could seemingly send everything before the client closed the connection.
 
 Files changed:
-A .readthedocs.yaml
-A news/434.internal
-M .meta.toml
-M docs/conf.py
-M pyproject.toml
+M src/plone/app/event/tests/test_download.py
 
-b'diff --git a/.meta.toml b/.meta.toml\nindex 9f252b464..fe324fb36 100644\n--- a/.meta.toml\n+++ b/.meta.toml\n@@ -11,6 +11,9 @@ test_matrix = {"6.3" = ["*"], "6.2" = ["*"]}\n [pyproject]\n dependencies_ignores = "[\'plone.app.layout\', \'Products.DateRecurringIndex\']"\n codespell_ignores = "discreet,assertin,thet"\n+check_manifest_ignores = """\n+    ".readthedocs.yaml",\n+"""\n \n [flake8]\n extra_lines = """\ndiff --git a/.readthedocs.yaml b/.readthedocs.yaml\nnew file mode 100644\nindex 000000000..f9f94f9b1\n--- /dev/null\n+++ b/.readthedocs.yaml\n@@ -0,0 +1,27 @@\n+version: 2\n+build:\n+  os: ubuntu-24.04\n+  tools:\n+    python: "3.13"\n+  jobs:\n+    post_checkout:\n+      # Our latest Read the Docs build is from 1.1.x.\n+      # https://ploneappevent.readthedocs.io/en/latest/index.html\n+      # So it is very outdated.\n+      # If anyone is willing to update it, see\n+      # https://github.com/plone/plone.app.event/issues/434\n+      # The next line tells Read the Docs to skip the build,\n+      # so you won\'t get an error in CI.\n+      - exit 183\n+    # To build the docs, remove the post_checkout section above,\n+    # and uncomment the install section below.\n+    # install:\n+    #   # The API docs use autodoc, so the package must be importable.\n+    #   # Use the Plone constraints, but without the pin for this package itself.\n+    #   - curl -sSfL https://dist.plone.org/release/6.2-dev/constraints.txt | grep -v \'^plone\\.app\\.event=\' > /tmp/constraints.txt\n+    #   # Products.CMFPlone is not a dependency of this package,\n+    #   # but some of the modules documented here import it indirectly.\n+    #   - pip install -c /tmp/constraints.txt . Products.CMFPlone sphinx sphinx-rtd-theme\n+\n+sphinx:\n+  configuration: docs/conf.py\ndiff --git a/docs/conf.py b/docs/conf.py\nindex 89c5673cd..35f1cc763 100644\n--- a/docs/conf.py\n+++ b/docs/conf.py\n@@ -1,4 +1,5 @@\n # sphinx configuration\n+from importlib.metadata import version as get_version\n \n project = "plone.app.event"\n copyright = "2012, Plone Foundation"\n@@ -13,7 +14,6 @@\n master_doc = "index"\n \n language = "en"\n+html_theme = "sphinx_rtd_theme"\n \n-from pkg_resources import get_distribution  # noqa: E402\n-\n-version = release = get_distribution(project).version\n+version = release = get_version(project)\ndiff --git a/news/434.internal b/news/434.internal\nnew file mode 100644\nindex 000000000..7fa321ed1\n--- /dev/null\n+++ b/news/434.internal\n@@ -0,0 +1,6 @@\n+Add a Read the Docs configuration that skips the build.\n+The documentation there is very outdated, and the build failed for every pull request.\n+The configuration contains the commands to build the docs again, commented out.\n+Fix the Sphinx configuration: replace ``pkg_resources``.\n+See `issue 434 <https://github.com/plone/plone.app.event/issues/434>`_.\n+[maurits]\ndiff --git a/pyproject.toml b/pyproject.toml\nindex 585a46434..be9c3a44a 100644\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -233,6 +233,7 @@ ignore = [\n     "dependabot.yml",\n     "mx.ini",\n     "tox.ini",\n+    ".readthedocs.yaml",\n \n ]\n \n'
+b'diff --git a/src/plone/app/event/tests/test_download.py b/src/plone/app/event/tests/test_download.py\nindex 69606f10..6d8d4597 100644\n--- a/src/plone/app/event/tests/test_download.py\n+++ b/src/plone/app/event/tests/test_download.py\n@@ -234,12 +234,20 @@ def test_chunked(self):\n     def test_chunked_too_large(self):\n         """The size limit holds for chunked responses."""\n         chunk_size = 1024\n-        data = b"x" * chunk_size * 1000\n+        data = b"x" * chunk_size * 4000\n+\n+        def send(handler):\n+            # Use a small send buffer.  Otherwise the server may write all\n+            # data into the socket buffers before the client has even started\n+            # reading.  On Linux these buffers can grow to several megabytes.\n+            handler.connection.setsockopt(\n+                socket.SOL_SOCKET, socket.SO_SNDBUF, 4 * chunk_size\n+            )\n+            handler.send_chunked(data, chunk_size)\n+\n         with local_server() as server:\n             port = server.server_address[1]\n-            server.routes["/path"] = lambda handler: handler.send_chunked(\n-                data, chunk_size\n-            )\n+            server.routes["/path"] = send\n             with self.assertRaises(ValueError):\n                 _download_module._download(\n                     f"http://127.0.0.1:{port}/path", 10 * chunk_size\n'
 
 Repository: plone.app.event
 
 
 Branch: refs/heads/master
-Date: 2026-12-16T12:41:49+01:00
+Date: 2026-12-16T17:43:43+01:00
 Author: Maurits van Rees (mauritsvanrees) <maurits@vanrees.org>
-Commit: https://github.com/plone/plone.app.event/commit/d4b34ec038f28cc35862cedacf1507555e89bdc2
+Commit: https://github.com/plone/plone.app.event/commit/0860df1f16697d1ac5c37c3d667125ce2cc4cdf9
 
-Merge pull request #458 from plone/maurits-skip-rtd-master
+Merge pull request #459 from plone/fix-test-chunked-too-large
 
-Add Read the Docs configuration that skips the build
+Fix test_chunked_too_large on Linux: use a small send buffer
 
 Files changed:
-A .readthedocs.yaml
-A news/434.internal
-M .meta.toml
-M docs/conf.py
-M pyproject.toml
+M src/plone/app/event/tests/test_download.py
 
-b'diff --git a/.meta.toml b/.meta.toml\nindex 9f252b464..fe324fb36 100644\n--- a/.meta.toml\n+++ b/.meta.toml\n@@ -11,6 +11,9 @@ test_matrix = {"6.3" = ["*"], "6.2" = ["*"]}\n [pyproject]\n dependencies_ignores = "[\'plone.app.layout\', \'Products.DateRecurringIndex\']"\n codespell_ignores = "discreet,assertin,thet"\n+check_manifest_ignores = """\n+    ".readthedocs.yaml",\n+"""\n \n [flake8]\n extra_lines = """\ndiff --git a/.readthedocs.yaml b/.readthedocs.yaml\nnew file mode 100644\nindex 000000000..f9f94f9b1\n--- /dev/null\n+++ b/.readthedocs.yaml\n@@ -0,0 +1,27 @@\n+version: 2\n+build:\n+  os: ubuntu-24.04\n+  tools:\n+    python: "3.13"\n+  jobs:\n+    post_checkout:\n+      # Our latest Read the Docs build is from 1.1.x.\n+      # https://ploneappevent.readthedocs.io/en/latest/index.html\n+      # So it is very outdated.\n+      # If anyone is willing to update it, see\n+      # https://github.com/plone/plone.app.event/issues/434\n+      # The next line tells Read the Docs to skip the build,\n+      # so you won\'t get an error in CI.\n+      - exit 183\n+    # To build the docs, remove the post_checkout section above,\n+    # and uncomment the install section below.\n+    # install:\n+    #   # The API docs use autodoc, so the package must be importable.\n+    #   # Use the Plone constraints, but without the pin for this package itself.\n+    #   - curl -sSfL https://dist.plone.org/release/6.2-dev/constraints.txt | grep -v \'^plone\\.app\\.event=\' > /tmp/constraints.txt\n+    #   # Products.CMFPlone is not a dependency of this package,\n+    #   # but some of the modules documented here import it indirectly.\n+    #   - pip install -c /tmp/constraints.txt . Products.CMFPlone sphinx sphinx-rtd-theme\n+\n+sphinx:\n+  configuration: docs/conf.py\ndiff --git a/docs/conf.py b/docs/conf.py\nindex 89c5673cd..35f1cc763 100644\n--- a/docs/conf.py\n+++ b/docs/conf.py\n@@ -1,4 +1,5 @@\n # sphinx configuration\n+from importlib.metadata import version as get_version\n \n project = "plone.app.event"\n copyright = "2012, Plone Foundation"\n@@ -13,7 +14,6 @@\n master_doc = "index"\n \n language = "en"\n+html_theme = "sphinx_rtd_theme"\n \n-from pkg_resources import get_distribution  # noqa: E402\n-\n-version = release = get_distribution(project).version\n+version = release = get_version(project)\ndiff --git a/news/434.internal b/news/434.internal\nnew file mode 100644\nindex 000000000..7fa321ed1\n--- /dev/null\n+++ b/news/434.internal\n@@ -0,0 +1,6 @@\n+Add a Read the Docs configuration that skips the build.\n+The documentation there is very outdated, and the build failed for every pull request.\n+The configuration contains the commands to build the docs again, commented out.\n+Fix the Sphinx configuration: replace ``pkg_resources``.\n+See `issue 434 <https://github.com/plone/plone.app.event/issues/434>`_.\n+[maurits]\ndiff --git a/pyproject.toml b/pyproject.toml\nindex 585a46434..be9c3a44a 100644\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -233,6 +233,7 @@ ignore = [\n     "dependabot.yml",\n     "mx.ini",\n     "tox.ini",\n+    ".readthedocs.yaml",\n \n ]\n \n'
+b'diff --git a/src/plone/app/event/tests/test_download.py b/src/plone/app/event/tests/test_download.py\nindex 69606f10..6d8d4597 100644\n--- a/src/plone/app/event/tests/test_download.py\n+++ b/src/plone/app/event/tests/test_download.py\n@@ -234,12 +234,20 @@ def test_chunked(self):\n     def test_chunked_too_large(self):\n         """The size limit holds for chunked responses."""\n         chunk_size = 1024\n-        data = b"x" * chunk_size * 1000\n+        data = b"x" * chunk_size * 4000\n+\n+        def send(handler):\n+            # Use a small send buffer.  Otherwise the server may write all\n+            # data into the socket buffers before the client has even started\n+            # reading.  On Linux these buffers can grow to several megabytes.\n+            handler.connection.setsockopt(\n+                socket.SOL_SOCKET, socket.SO_SNDBUF, 4 * chunk_size\n+            )\n+            handler.send_chunked(data, chunk_size)\n+\n         with local_server() as server:\n             port = server.server_address[1]\n-            server.routes["/path"] = lambda handler: handler.send_chunked(\n-                data, chunk_size\n-            )\n+            server.routes["/path"] = send\n             with self.assertRaises(ValueError):\n                 _download_module._download(\n                     f"http://127.0.0.1:{port}/path", 10 * chunk_size\n'
 
