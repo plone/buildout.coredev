@@ -50,9 +50,7 @@ In Plone 7 we will make a clearer split for ease of maintenance and further deve
 
 ## Python compatibility
 
-This release supports Python 3.10, 3.11, 3.12, 3.13, and 3.14.
-
-TODO We probably want to drop 3.10, as it will be out of security support in October 2026.
+This release supports Python 3.11, 3.12, 3.13, 3.14, and 3.15.
 
 
 ## pip, buildout, setuptools
@@ -60,10 +58,10 @@ TODO We probably want to drop 3.10, as it will be out of security support in Oct
 In Plone core we use these versions to install Plone:
 
 ```
-pip==26.1.1
-setuptools==81.0.0
-wheel==0.47.0
-zc.buildout==5.2.0
+pip==26.3
+setuptools==84.2.1
+wheel==0.48.0
+zc.buildout==6.1.0
 ```
 
 In general you are free to use whatever versions work for you, but these worked for us.
