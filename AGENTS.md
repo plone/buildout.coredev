@@ -56,7 +56,7 @@ uvx --python 3.13 pip-audit -r constraints-ecosystem.txt --no-deps --disable-pip
 uvx --python 3.13 pip-audit -r requirements.txt --no-deps --disable-pip
 
 # 2. The Zope constraints (URL is on the first line of constraints.txt):
-curl -s https://zopefoundation.github.io/Zope/releases/5.14.2/constraints.txt > $TMP/zope.txt
+curl -s https://zopefoundation.github.io/Zope/releases/5.14.3/constraints.txt > $TMP/zope.txt
 uvx --python 3.13 pip-audit -r $TMP/zope.txt --no-deps --disable-pip
 
 # 3. Installed packages (skip the source checkouts in src/):
@@ -87,7 +87,7 @@ When it finds such a package, consider pinning it in `versions.cfg`.
   version doesn't exist (a typo). Check the release list on PyPI.
 - For a new major version (e.g. zc.buildout), read the changelog and check
   `requires_dist` for new dependencies that need a pin.
-- Zope pins for packages that aren't even installed (e.g. filelock, msgpack)
+- Zope pins for packages that aren't even installed (e.g. filelock)
   are still worth overriding when the user asks.
 
 ### Verifying
