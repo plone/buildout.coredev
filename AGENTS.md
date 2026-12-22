@@ -56,7 +56,7 @@ uvx --python 3.13 pip-audit -r constraints-ecosystem.txt --no-deps --disable-pip
 uvx --python 3.13 pip-audit -r requirements.txt --no-deps --disable-pip
 
 # 2. The Zope constraints (URL is on the first line of constraints.txt):
-curl -s https://zopefoundation.github.io/Zope/releases/5.14.2/constraints.txt > $TMP/zope.txt
+curl -s https://zopefoundation.github.io/Zope/releases/5.14.3/constraints.txt > $TMP/zope.txt
 uvx --python 3.13 pip-audit -r $TMP/zope.txt --no-deps --disable-pip
 
 # 3. Installed packages (skip the source checkouts in src/):
@@ -87,7 +87,7 @@ When it finds such a package, consider pinning it in `versions.cfg`.
   version doesn't exist (a typo). Check the release list on PyPI.
 - For a new major version (e.g. zc.buildout), read the changelog and check
   `requires_dist` for new dependencies that need a pin.
-- Zope pins for packages that aren't even installed (e.g. filelock, msgpack)
+- Zope pins for packages that aren't even installed (e.g. filelock)
   are still worth overriding when the user asks.
 
 ### Verifying
@@ -107,9 +107,12 @@ When it finds such a package, consider pinning it in `versions.cfg`.
 4. Check the mxdev result without touching the real environment: copy
    `mx.ini`, `requirements-test.txt` and all `constraints*.txt` files to a scratch
    directory, remove the `mx*.ini` includes from the copied `mx.ini`, and run
-   `.venv/bin/mxdev -n -c mx.ini` there. In `constraints-mxdev.txt`, the
-   overridden Zope pins must show up as `# ... -> mxdev disabled (override)`,
-   with exactly one active line per package/marker.
+   `.venv/bin/mxdev -n -c mx.ini` there. If mxdev fails, the
+   `constraints-mxdev.txt` in the scratch directory is still the stale copy
+   from the repo, so later steps check the old pins. In
+   `constraints-mxdev.txt`, the overridden Zope pins must show up as
+   `# ... -> mxdev disabled (override)`, with exactly one active line per
+   package/marker.
 5. For marker-specific pins, run a pip dry run per Python version against that
    `constraints-mxdev.txt`:
    `pip install --dry-run --report - <pkg> -c constraints-mxdev.txt`
