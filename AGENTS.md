@@ -107,9 +107,15 @@ When it finds such a package, consider pinning it in `versions.cfg`.
 4. Check the mxdev result without touching the real environment: copy
    `mx.ini`, `requirements-test.txt` and all `constraints*.txt` files to a scratch
    directory, remove the `mx*.ini` includes from the copied `mx.ini`, and run
-   `.venv/bin/mxdev -n -c mx.ini` there. In `constraints-mxdev.txt`, the
-   overridden Zope pins must show up as `# ... -> mxdev disabled (override)`,
-   with exactly one active line per package/marker.
+   `.venv/bin/mxdev -n -c mx.ini` there. Also remove the `[mxmake-*]` sections
+   (`[mxmake-env]` and the ones after it) from the copy: they are for mxmake,
+   and plain mxdev reads them as packages and stops with
+   "Section mxmake-env has no URL set!". If mxdev fails, the
+   `constraints-mxdev.txt` in the scratch directory is still the stale copy
+   from the repo, so later steps check the old pins. In
+   `constraints-mxdev.txt`, the overridden Zope pins must show up as
+   `# ... -> mxdev disabled (override)`, with exactly one active line per
+   package/marker.
 5. For marker-specific pins, run a pip dry run per Python version against that
    `constraints-mxdev.txt`:
    `pip install --dry-run --report - <pkg> -c constraints-mxdev.txt`
