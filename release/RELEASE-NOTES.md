@@ -1,14 +1,14 @@
-# Release notes for Plone 6.1.7
+# Release notes for Plone 6.1.7.1
 
-* Released: December 10th, 2026
+* Released: December 22nd, 2026
 * Check the [release schedule](https://plone.org/download/release-schedule).
 * Read the [upgrade guide](https://6.docs.plone.org/backend/upgrading/version-specific-migration/upgrade-to-61.html), explaining the biggest changes compared to 6.0.
-* Canonical place for these [release notes](https://dist.plone.org/release/6.1-dev/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.1-dev/changelog.txt).
+* Canonical place for these [release notes](https://dist.plone.org/release/6.1.7.1/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.1.7.1/changelog.txt).
 
 If you want to jump straight in, here are some important links:
 
-* With pip you can use the constraints file at [https://dist.plone.org/release/6.1-dev/constraints.txt](https://dist.plone.org/release/6.1-dev/constraints.txt).  This includes the extra and ecosystem constraints, which are separate in the Buildout configs.
-* With Buildout you can use the versions file at [https://dist.plone.org/release/6.1-dev/versions.cfg](https://dist.plone.org/release/6.1-dev/versions.cfg), plus optionally [`versions-extra.cfg`](https://dist.plone.org/release/6.1-dev/versions-extra.cfg) and [`versions-ecosystem.cfg`](https://dist.plone.org/release/6.1-dev/versions-ecosystem.cfg).
+* With pip you can use the constraints file at [https://dist.plone.org/release/6.1.7.1/constraints.txt](https://dist.plone.org/release/6.1.7.1/constraints.txt).  This includes the extra and ecosystem constraints, which are separate in the Buildout configs.
+* With Buildout you can use the versions file at [https://dist.plone.org/release/6.1.7.1/versions.cfg](https://dist.plone.org/release/6.1.7.1/versions.cfg), plus optionally [`versions-extra.cfg`](https://dist.plone.org/release/6.1.7.1/versions-extra.cfg) and [`versions-ecosystem.cfg`](https://dist.plone.org/release/6.1.7.1/versions-ecosystem.cfg).
 * Use Docker image `plone-backend`.
 
 
@@ -21,11 +21,9 @@ With the release of Plone 6.2, Plone 6.1 is out of maintenance support.  You are
 All Plone 6 minor versions (6.0, 6.1, 6.2) get security support until 2027-12-31, 5 years after Plone 6.0.0 was released.
 If Plone 7 is not out by that time, security support will be extended for 6.2 and higher.
 
-These are the main changes since 6.1.6:
+These are the main changes since 6.1.7:
 
-* All security fixes from [Plone Security Hotfix 20261215](https://plone.org/security/announcements/plone-security-advisory-20261215).
-* Update `robotframework` versions for acceptance testing.
-* Update `filelock` for security fixes.
+* Zope 5.14.3 fixes [GHSA-j454-gm9v-h2x9](https://github.com/zopefoundation/Zope/security/advisories/GHSA-j454-gm9v-h2x9) (code injection via the `OFS.Uninstalled.Broken` class name) and [GHSA-v7x5-5c3h-6598](https://github.com/zopefoundation/Zope/security/advisories/GHSA-v7x5-5c3h-6598) (stored XSS via the title in the ZMI).
 
 
 ## Volto frontend
