@@ -1,14 +1,14 @@
-# Release notes for Plone 6.0.17
+# Release notes for Plone 6.0.17.1
 
-* Released: December 15th, 2026
+* Released: December 23rd, 2026
 * Check the [release schedule](https://plone.org/download/release-schedule).
 * Read the [upgrade guide](https://6.docs.plone.org/upgrade/index.html), explaining the biggest changes compared to 5.2.
-* Canonical place for these [release notes](https://dist.plone.org/release/6.0-dev/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.0-dev/changelog.txt).
+* Canonical place for these [release notes](https://dist.plone.org/release/6.0.17.1/RELEASE-NOTES.md) and the full [packages changelog](https://dist.plone.org/release/6.0.17.1/changelog.txt).
 
 If you want to jump straight in, here are some important links:
 
-* With pip you can use the constraints file at [https://dist.plone.org/release/6.0-dev/constraints.txt](https://dist.plone.org/release/6.0-dev/constraints.txt)
-* With Buildout you can use the versions file at [https://dist.plone.org/release/6.0-dev/versions.cfg](https://dist.plone.org/release/6.0-dev/versions.cfg), plus optionally [`versions-extra.cfg`](https://dist.plone.org/release/6.0-dev/versions-extra.cfg) and [`versions-ecosystem.cfg`](https://dist.plone.org/release/6.0-dev/versions-ecosystem.cfg).
+* With pip you can use the constraints file at [https://dist.plone.org/release/6.0.17.1/constraints.txt](https://dist.plone.org/release/6.0.17.1/constraints.txt)
+* With Buildout you can use the versions file at [https://dist.plone.org/release/6.0.17.1/versions.cfg](https://dist.plone.org/release/6.0.17.1/versions.cfg), plus optionally [`versions-extra.cfg`](https://dist.plone.org/release/6.0.17.1/versions-extra.cfg) and [`versions-ecosystem.cfg`](https://dist.plone.org/release/6.0.17.1/versions-ecosystem.cfg).
 * Use Docker image `plone-backend`.
 
 
@@ -25,12 +25,19 @@ If Plone 7 is not out by that time, security support will be extended for 6.2 an
 
 ## Highlights
 
-Major changes since 6.0.16:
+Major changes since 6.0.17:
 
-* All security fixes from [Plone Security Hotfix 20261215](https://plone.org/security/announcements/plone-security-advisory-20261215).
-* Update `filelock` for security fixes.
-* `plone.staticresources`: Upgrade mockup to 5.1.19 (DOMPurify 3.5.1 security fix, Bootstrap 5.3.9, SortableJS 1.15.7). See https://github.com/plone/mockup/releases/tag/5.1.19
-* `plonetheme.barceloneta`: Update dependencies: Bootstrap 5.3.9.
+* `Zope`:
+  * Zope 5.14.3 fixes [GHSA-j454-gm9v-h2x9](https://github.com/zopefoundation/Zope/security/advisories/GHSA-j454-gm9v-h2x9) (code injection via the `OFS.Uninstalled.Broken` class name) and [GHSA-v7x5-5c3h-6598](https://github.com/zopefoundation/Zope/security/advisories/GHSA-v7x5-5c3h-6598) (stored XSS via the title in the ZMI).
+  * On Python 3.10 and higher, we upgrade to that Zope version, though we still extend the `versions.cfg` of Zope 5.13.
+  * On Python 3.9 we keep using Zope 5.13: newer Zope versions are not compatible.
+* `plone.app.standardtiles`: Pin version 3.2.4 on all Python versions.
+  Previously on Python 3.9 we pinned 3.2.2, because 3.2.3 dropped support for Python 3.9, but in 3.2.4 this was restored.
+* `docutils`:
+  * Some security fixes, though Plone in its default settings is not affected.
+    See [small discussion in PR](https://github.com/plone/buildout.coredev/pull/1168).
+  * Note that this version is incompatible with the Sphinx version that Zope pins.
+    If you actually use Sphinx, you need to either upgrade its version (and use Python 3.13), or downgrade `docutils`.
 
 
 ## Volto frontend
